@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: task-api-pod
+  labels:
+    app: backend
+    lab: "02"
+spec:
+  containers:
+    - name: api
+      image: task-api:1.0
+      # Use local image, don't pull from registry
+      imagePullPolicy: Never
+      ports:
+        - containerPort: 5000
+      env:
+        - name: ENVIRONMENT
+          value: "development"
+        - name: APP_VERSION
+          value: "1.0.0"

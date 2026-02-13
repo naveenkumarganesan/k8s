@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Manager — K8s Workshop</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            color: #38bdf8;
+            margin-bottom: 8px;
+        }
+
+        header p {
+            color: #94a3b8;
+            font-size: 0.95rem;
+        }
+
+        .info-bar {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+
+        .info-badge {
+            background: #1e293b;
+            border: 1px solid #334155;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            color: #94a3b8;
+        }
+
+        .info-badge span { color: #38bdf8; }
+
+        .input-section {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 32px;
+        }
+
+        .input-section input {
+            flex: 1;
+            padding: 14px 18px;
+            border: 2px solid #334155;
+            border-radius: 12px;
+            background: #1e293b;
+            color: #e2e8f0;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .input-section input:focus {
+            border-color: #38bdf8;
+        }
+
+        .input-section input::placeholder { color: #64748b; }
+
+        .input-section button {
+            padding: 14px 28px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            white-space: nowrap;
+        }
+
+        .input-section button:hover { background: #1d4ed8; }
+
+        .task-list { list-style: none; }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 16px 20px;
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            transition: all 0.2s;
+        }
+
+        .task-item:hover {
+            border-color: #475569;
+            transform: translateY(-1px);
+        }
+
+        .task-item.completed {
+            opacity: 0.5;
+        }
+
+        .task-item.completed .task-title {
+            text-decoration: line-through;
+        }
+
+        .task-check {
+            width: 22px;
+            height: 22px;
+            border: 2px solid #475569;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: all 0.2s;
+        }
+
+        .task-check:hover { border-color: #38bdf8; }
+
+        .task-item.completed .task-check {
+            background: #2563eb;
+            border-color: #2563eb;
+        }
+
+        .task-item.completed .task-check::after {
+            content: '✓';
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .task-title {
+            flex: 1;
+            font-size: 1rem;
+        }
+
+        .task-meta {
+            font-size: 0.75rem;
+            color: #64748b;
+        }
+
+        .task-delete {
+            background: none;
+            border: none;
+            color: #64748b;
+            cursor: pointer;
+            font-size: 1.2rem;
+            padding: 4px 8px;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+
+        .task-delete:hover {
+            color: #ef4444;
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #64748b;
+        }
+
+        .empty-state .icon { font-size: 3rem; margin-bottom: 16px; }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-bottom: 24px;
+        }
+
+        .stat {
+            font-size: 0.9rem;
+            color: #94a3b8;
+        }
+
+        .stat strong { color: #38bdf8; }
+
+        .error-banner {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid #ef4444;
+            color: #fca5a5;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 48px;
+            padding-top: 24px;
+            border-top: 1px solid #1e293b;
+            color: #475569;
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>&#9745; Task Manager</h1>
+            <p>Kubernetes Workshop Demo App</p>
+            <div class="info-bar">
+                <div class="info-badge">Version: <span id="app-version">-</span></div>
+                <div class="info-badge">Pod: <span id="app-hostname">-</span></div>
+                <div class="info-badge">Env: <span id="app-env">-</span></div>
+            </div>
+        </header>
+
+        <div class="error-banner" id="error-banner"></div>
+
+        <div class="input-section">
+            <input type="text" id="task-input" placeholder="What needs to be done?" autofocus>
+            <button onclick="addTask()">Add Task</button>
+        </div>
+
+        <div class="stats" id="stats" style="display:none;">
+            <div class="stat"><strong id="total-count">0</strong> total</div>
+            <div class="stat"><strong id="pending-count">0</strong> pending</div>
+            <div class="stat"><strong id="done-count">0</strong> done</div>
+        </div>
+
+        <ul class="task-list" id="task-list"></ul>
+
+        <div class="empty-state" id="empty-state">
+            <div class="icon">&#128203;</div>
+            <p>No tasks yet. Add one above!</p>
+        </div>
+
+        <footer>
+            K8s Workshop &mdash; Running on Kubernetes
+        </footer>
+    </div>
+
+    <script>
+        // API base URL — uses relative path so it works behind any proxy/ingress
+        const API_BASE = '/api';
+
+        async function fetchJSON(url, options = {}) {
+            try {
+                const res = await fetch(url, {
+                    headers: { 'Content-Type': 'application/json' },
+                    ...options,
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                hideError();
+                return res.json();
+            } catch (err) {
+                showError(`API Error: ${err.message}. Is the backend running?`);
+                throw err;
+            }
+        }
+
+        function showError(msg) {
+            const el = document.getElementById('error-banner');
+            el.textContent = msg;
+            el.style.display = 'block';
+        }
+
+        function hideError() {
+            document.getElementById('error-banner').style.display = 'none';
+        }
+
+        async function loadInfo() {
+            try {
+                const info = await fetchJSON(`${API_BASE}/info`);
+                document.getElementById('app-version').textContent = info.version;
+                document.getElementById('app-hostname').textContent = info.hostname;
+                document.getElementById('app-env').textContent = info.environment;
+            } catch (e) { /* ignore */ }
+        }
+
+        async function loadTasks() {
+            try {
+                const data = await fetchJSON(`${API_BASE}/tasks`);
+                renderTasks(data.tasks);
+            } catch (e) { /* ignore */ }
+        }
+
+        function renderTasks(tasks) {
+            const list = document.getElementById('task-list');
+            const empty = document.getElementById('empty-state');
+            const stats = document.getElementById('stats');
+
+            if (tasks.length === 0) {
+                list.innerHTML = '';
+                empty.style.display = 'block';
+                stats.style.display = 'none';
+                return;
+            }
+
+            empty.style.display = 'none';
+            stats.style.display = 'flex';
+
+            const done = tasks.filter(t => t.completed).length;
+            document.getElementById('total-count').textContent = tasks.length;
+            document.getElementById('pending-count').textContent = tasks.length - done;
+            document.getElementById('done-count').textContent = done;
+
+            list.innerHTML = tasks.map(task => `
+                <li class="task-item ${task.completed ? 'completed' : ''}">
+                    <div class="task-check" onclick="toggleTask('${task.id}')"></div>
+                    <div style="flex:1">
+                        <div class="task-title">${escapeHtml(task.title)}</div>
+                        <div class="task-meta">Pod: ${task.hostname || '-'}</div>
+                    </div>
+                    <button class="task-delete" onclick="deleteTask('${task.id}')" title="Delete">&times;</button>
+                </li>
+            `).join('');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        async function addTask() {
+            const input = document.getElementById('task-input');
+            const title = input.value.trim();
+            if (!title) return;
+
+            await fetchJSON(`${API_BASE}/tasks`, {
+                method: 'POST',
+                body: JSON.stringify({ title }),
+            });
+            input.value = '';
+            loadTasks();
+        }
+
+        async function toggleTask(id) {
+            await fetchJSON(`${API_BASE}/tasks/${id}`, { method: 'PUT' });
+            loadTasks();
+        }
+
+        async function deleteTask(id) {
+            await fetchJSON(`${API_BASE}/tasks/${id}`, { method: 'DELETE' });
+            loadTasks();
+        }
+
+        // Enter key to add task
+        document.getElementById('task-input').addEventListener('keydown', e => {
+            if (e.key === 'Enter') addTask();
+        });
+
+        // Initial load
+        loadInfo();
+        loadTasks();
+
+        // Auto-refresh every 5 seconds (demonstrates load balancing across pods)
+        setInterval(() => { loadInfo(); loadTasks(); }, 5000);
+    </script>
+</body>
+</html>

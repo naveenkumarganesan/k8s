@@ -1,0 +1,25 @@
+# Backend WITHOUT health probes — K8s doesn't know if app is truly healthy
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: health-lab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      containers:
+        - name: api
+          image: task-api:1.0
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 5000
+          env:
+            - name: REDIS_HOST
+              value: "redis-service"

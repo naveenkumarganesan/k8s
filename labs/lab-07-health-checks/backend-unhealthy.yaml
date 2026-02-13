@@ -1,0 +1,36 @@
+# A pod that becomes unhealthy to demonstrate liveness probe behavior.
+# Uses a trick: sets the liveness probe to check a path that doesn't exist.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-unhealthy
+  namespace: health-lab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend
+      version: unhealthy
+  template:
+    metadata:
+      labels:
+        app: backend
+        version: unhealthy
+    spec:
+      containers:
+        - name: api
+          image: task-api:1.0
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 5000
+          env:
+            - name: REDIS_HOST
+              value: "redis-service"
+          # This probe checks a path that doesn't exist → will always fail
+          livenessProbe:
+            httpGet:
+              path: /api/nonexistent-health-check
+              port: 5000
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            failureThreshold: 3

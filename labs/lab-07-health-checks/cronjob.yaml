@@ -1,0 +1,31 @@
+# CronJob that reports health status every minute (for demo purposes)
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: health-reporter
+  namespace: health-lab
+spec:
+  schedule: "*/1 * * * *"    # Every 1 minute (for demo; normally much less frequent)
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            app: health-reporter
+        spec:
+          containers:
+            - name: reporter
+              image: redis:7-alpine
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  echo "=== Health Report $(date) ==="
+                  echo "Redis ping:"
+                  redis-cli -h redis-service PING
+                  echo "Task count:"
+                  redis-cli -h redis-service KEYS "task:*" | wc -l
+                  echo "=== Report complete ==="
+          restartPolicy: OnFailure

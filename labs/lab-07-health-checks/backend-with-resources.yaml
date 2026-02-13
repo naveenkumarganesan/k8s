@@ -1,0 +1,38 @@
+# Backend with resource requests and limits
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-resources
+  namespace: health-lab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend-resources
+  template:
+    metadata:
+      labels:
+        app: backend-resources
+    spec:
+      containers:
+        - name: api
+          image: task-api:1.0
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 5000
+          env:
+            - name: REDIS_HOST
+              value: "redis-service"
+          resources:
+            requests:
+              cpu: 100m       # 0.1 CPU cores guaranteed
+              memory: 128Mi   # 128 MB RAM guaranteed
+            limits:
+              cpu: 500m       # 0.5 CPU cores maximum
+              memory: 256Mi   # 256 MB RAM maximum
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 5000
+            initialDelaySeconds: 10
+            periodSeconds: 15

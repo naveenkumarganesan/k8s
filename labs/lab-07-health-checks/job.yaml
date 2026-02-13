@@ -1,0 +1,27 @@
+# A Job that seeds sample data into Redis
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: db-seed
+  namespace: health-lab
+spec:
+  template:
+    metadata:
+      labels:
+        job-name: db-seed
+    spec:
+      containers:
+        - name: seed
+          image: redis:7-alpine
+          command:
+            - /bin/sh
+            - -c
+            - |
+              echo "Seeding sample data into Redis..."
+              redis-cli -h redis-service SET task:seed1 '{"id":"seed1","title":"Welcome to K8s!","completed":false}'
+              redis-cli -h redis-service SET task:seed2 '{"id":"seed2","title":"Complete all labs","completed":false}'
+              redis-cli -h redis-service SET task:seed3 '{"id":"seed3","title":"Deploy to production","completed":false}'
+              echo "Seeding complete! Tasks created:"
+              redis-cli -h redis-service KEYS "task:*"
+      restartPolicy: Never
+  backoffLimit: 3
